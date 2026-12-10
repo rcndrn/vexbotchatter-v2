@@ -1,0 +1,162 @@
+# VexBot Chatter (Fabric 1.21.11)
+
+An add-on for **VexBot**. It makes the bots talk in chat depending on what you're doing.
+
+## Build the .jar
+You need **Java 21** (JDK) installed.
+
+1. Unzip this folder.
+2. Open a terminal in it and run:
+   - Windows: `gradlew.bat build`
+   - Mac/Linux: `./gradlew build`
+3. The first build downloads Minecraft and Fabric, so it takes a few minutes.
+4. Your mod is in `build/libs/vexbot-chatter-1.4.0.jar`. Don't use the `-sources` jar.
+
+Put that jar in your `mods` folder next to **VexBot** and **Fabric API**.
+
+If the build says a version can't be found, open `gradle.properties` and swap in the current
+1.21.11 versions from https://fabricmc.net/develop.
+
+## What the bots react to
+- Greeting you when they first see you, plus random ambient chatter
+- Crouching, sprinting, swimming, being in lava or on fire
+- Eating, eating golden apples, drinking potions
+- Drawing a bow, holding a crossbow, blocking with a shield
+- Taking out a sword or axe, mace falling, crystal and anchor PvP, totem in your offhand
+- Low health, going AFK and coming back, entering the Nether or the End
+- Mining, finding diamonds or ancient debris
+- Getting hit, hitting you, killing you ("gg ez"), dying to you ("lag!!"), you dying, you respawning
+- Chat: reacts to gg, ez, hi, questions and insults, and answers you when you say a bot's name or "bot"
+
+## Commands
+- `/vexchat on` / `/vexchat off`: turn the talking on or off
+- `/vexchat reload`: reload the config after you edit it
+- `/vexchat test <category>`: make the nearest bot say a line, e.g. `/vexchat test bot_killed_player`
+- `/vexchat debug`: list mobs and players near you and show which ones count as bots
+- `/vexchat tag <entities>`: force entities to count as bots, e.g. `/vexchat tag @e[distance=..5,type=!player]`
+- `/vexchat untag <entities>`: undo that
+
+## Change what they say
+Edit `config/vexchat.json` (it's created the first time you launch), then run `/vexchat reload`.
+Each category has a list of lines. You can use these placeholders:
+- `{player}`: your name
+- `{bot}`: the bot's name
+- `{item}`: what you're holding
+
+You can also change `talkRange`, the cooldowns, `ambientChance`, `afkSeconds` and `nameColor`.
+
+## If the bots don't talk
+VexBot is closed source, so this mod guesses which entities are VexBot bots. It checks the
+entity type, the class, and fake-player connections for "vexbot". If the guess misses:
+1. Stand near a bot and run `/vexchat debug`.
+2. If the bot doesn't say `BOT`, run `/vexchat tag @e[distance=..5,type=!player]` (or `@p` if the bot is a fake player),
+   or put the bot's name in `extraBotNames` in the config.
+
+## Kingdoms: guards and attackers (Unstable SMP style)
+You can turn bots into the army of a civilisation. **Guards** protect a kingdom's land, and **attackers** raid other kingdoms.
+
+### Setup
+1. Stand in the middle of your base and run `/vexchat kingdom create Orion gold 80`
+   (name, colour, radius in blocks). Everything within 80 blocks belongs to Orion.
+2. Join it yourself with `/vexchat kingdom join Orion`, or add a friend with `/vexchat kingdom join Orion Steve`.
+3. Make a rival kingdom somewhere else, e.g. `/vexchat kingdom create Vexia red 60`.
+4. Assign roles to bots (they also count as bots automatically after this):
+   - `/vexchat kingdom guard Orion @e[distance=..10,type=!player]`
+   - `/vexchat kingdom attacker Vexia @e[distance=..10,type=!player]`
+   - If VexBot bots are fake players, use their names instead, e.g. `/vexchat kingdom guard Orion Bot1`.
+5. Declare war: `/vexchat kingdom war Vexia Orion`. Make peace again with `/vexchat kingdom peace Vexia Orion`.
+
+### What happens
+- You get a "Now entering Orion" message when you cross a border.
+- Guards greet citizens ("Welcome home"), yell HALT at strangers, and sound the alarm when someone from an enemy kingdom walks in.
+- Attackers hype up their own citizens and threaten enemies.
+- When attackers walk onto another kingdom's land, the server announces "Vexia is raiding Orion!". The attackers shout war cries and that kingdom's guards yell "RAID! DEFEND THE WALLS!".
+- Declaring war broadcasts the war, and bots from both sides shout battle cries.
+- Bot chat shows their kingdom: `[Orion] Guard <Bot1> HALT!` or `[Vexia] ⚔ <Bot2> FOR Vexia!!`
+- All the normal reactions still work, but with role versions. A guard says "Who said you could mine in Orion?" instead of "find anything good?".
+
+Other commands: `/vexchat kingdom list`, `/vexchat kingdom leave`, `/vexchat kingdom unassign <bots>`, `/vexchat kingdom delete <name>`.
+
+### Making them actually fight
+This mod only controls what bots *say*. Who they fight is still up to VexBot. Use VexBot teams to match the roles:
+- Put your guards in one VexBot team that targets the enemy players.
+- Put your attackers in another team that targets the rival kingdom's players.
+
+### Editing the lines
+In `config/vexchat.json`, any category can get a `guard_...` or `attacker_...` version. Those bots use it first.
+Kingdom lines can also use `{kingdom}` (the bot's kingdom) and `{enemy}` (the rival kingdom).
+Kingdoms are saved in `config/vexchat_kingdoms.json`.
+
+## Secret missions and stealth
+Drink an invisibility potion (or start a mission) and the bots can't see you, but they can **hear** you.
+While you're invisible near bots, a **suspicion meter** shows on your action bar:
+
+| Suspicion | What the bots do |
+|---|---|
+| Hidden | Nothing, they have no idea |
+| 25+ | "{b}... did you hear something?" "Hear what?" |
+| 60+ | They start searching: "Someone's in here with us. Check every corner!" |
+| 100 | **SPOTTED!** "THERE! I SEE THEM!" |
+
+**What makes noise:** being close to them, sprinting, standing right next to them, eating, mining, hitting them ("WHO HIT ME?!") and typing in chat ("WHO SAID THAT?!").
+**What gets you seen:** wearing armour ("Is that... FLOATING ARMOR?") and holding items.
+**How to stay hidden:** sneak, keep your distance, take your armour off and keep your hands empty. Suspicion drops when you're quiet, and the bots relax: "Must've been the wind."
+If your invisibility wears off while they're suspicious, they react: "Wait... Steve?! They were here the WHOLE time?!"
+
+### Missions
+1. Stand where the spy has to get to (the enemy's throne room, a chest, and so on) and run `/vexchat mission settarget`.
+2. Run `/vexchat mission start` (or `/vexchat mission start Steve 180` for 180 seconds of invisibility).
+3. You get the title **SECRET MISSION**, invisibility with no particles, and "Target: 42m" on your action bar.
+4. Reach within 3 blocks of the target for **MISSION COMPLETE**. If you get spotted or your invisibility runs out, it's **MISSION FAILED**.
+
+`/vexchat mission stop` cancels it.
+
+## Bots talking to each other
+When 2 or more bots are near you, they sometimes start their own conversations:
+> <Bot1> who took my golden apples
+> <Bot2> not me
+> <Bot1> Bot2 you have crumbs on your face
+> <Bot2> ...not me
+
+Guards of the same kingdom talk about guard duty, and attackers talk about raids.
+Add your own in the `conversations` section of `config/vexchat.json`. Start each line with `A:`, `B:` or `C:` for who says it, and use `{a}` `{b}` `{c}` for their names.
+`conversationChance` and `conversationCooldownSeconds` control how often they chat.
+
+## Sync VexBot teams with kingdoms
+Link a VexBot team to a kingdom, and every bot from that team automatically joins it as a guard or attacker, including bots you spawn later.
+
+```
+/vexchat kingdom link Knights Orion guard
+/vexchat kingdom link Raiders Vexia attacker
+```
+- Use the VexBot team name exactly as you made it with `/vexbot createteam <name>`. Put names with spaces in quotes: `"Red Army"`.
+- Within 2 seconds, chat shows `+5 guards joined Orion`.
+- If a bot is moved to an unlinked team, it leaves the kingdom again. Bots you assigned by hand are never touched.
+- `/vexchat kingdom links` lists all links, and `/vexchat kingdom unlink Knights` removes one.
+
+**Not working?** Stand next to a bot and run `/vexchat debug`. It shows `team=...` for each bot.
+- If it shows the team name, link that exact name.
+- If it shows `team=none`, the mod can't see VexBot's team data. Send the debug output to get it fixed.
+
+## Kings and rulers
+**King bots:** make a bot the king of a kingdom:
+```
+/vexchat kingdom king Orion <bot>
+```
+or link a whole VexBot team: `/vexchat kingdom link Royals Orion king`.
+- The king's chat tag is `[Orion] ♔ King <Name>` in gold.
+- He greets his subjects ("Rise, Steve. You need not kneel... but you can."), questions strangers, and yells "GUARDS! SEIZE THEM!" at enemies.
+- If anyone attacks him, he shouts "TREASON!" and nearby guards answer "PROTECT THE KING!".
+- If he dies, the whole server sees "The King of Orion has been slain by ...!" and his guards cry "THE KING IS DEAD!".
+- He holds court with his guards: "Who ate my royal cake?" "..." "GUARDS. Arrest yourselves."
+- He speaks first when war is declared ("By royal decree, we march on Vexia!") and shouts "DEFEND THE THRONE!" during raids.
+
+**Player rulers:** crown yourself or a friend:
+```
+/vexchat kingdom crown Orion Steve
+```
+Guards then greet you with "ALL HAIL Steve, RULER OF Orion!" and call you "Your Majesty", and attackers ask for your orders.
+`/vexchat kingdom uncrown Orion` removes the crown.
+
+## Updating your lines
+When you update the mod, new lines are added to your existing `config/vexchat.json` automatically, and your own edits are kept.

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "vexchat",
+  "version": "${version}",
+  "name": "VexBot Chatter",
+  "description": "Makes VexBot bots talk in chat depending on what you're doing.",
+  "authors": ["you"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.vexchat.VexChat"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "vexbot": "*"
+  }
+}
