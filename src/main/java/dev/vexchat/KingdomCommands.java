@@ -67,6 +67,31 @@ public final class KingdomCommands {
                                 .executes(ctx -> leave(ctx.getSource(), EntityArgumentType.getPlayers(ctx, "players")))))
                 .then(roleCommand(Kingdoms.GUARD))
                 .then(roleCommand(Kingdoms.ATTACKER))
+                .then(roleCommand(Kingdoms.KING))
+                .then(CommandManager.literal("crown")
+                        .then(kingdomArg().then(CommandManager.argument("player", EntityArgumentType.player()).executes(ctx -> {
+                            Kingdoms.Kingdom k = kingdom(ctx);
+                            if (k == null) return 0;
+                            ServerPlayerEntity p = EntityArgumentType.getPlayer(ctx, "player");
+                            Kingdoms.setCitizen(p, k);
+                            k.ruler = Kingdoms.key(p.getName().getString());
+                            Kingdoms.save();
+                            Brain.announce(Text.literal("\u2654 ").formatted(Formatting.GOLD)
+                                    .append(Text.literal(p.getName().getString()).formatted(Formatting.GOLD, Formatting.BOLD))
+                                    .append(Text.literal(" has been crowned ruler of ").formatted(Formatting.YELLOW))
+                                    .append(Text.literal(k.name).formatted(k.formatting(), Formatting.BOLD))
+                                    .append(Text.literal("! \u2654").formatted(Formatting.GOLD)));
+                            return 1;
+                        }))))
+                .then(CommandManager.literal("uncrown")
+                        .then(kingdomArg().executes(ctx -> {
+                            Kingdoms.Kingdom k = kingdom(ctx);
+                            if (k == null) return 0;
+                            k.ruler = null;
+                            Kingdoms.save();
+                            feedback(ctx.getSource(), k.name + " no longer has a player ruler");
+                            return 1;
+                        })))
                 .then(CommandManager.literal("unassign")
                         .then(CommandManager.argument("bots", EntityArgumentType.entities()).executes(ctx -> {
                             Collection<? extends Entity> bots = EntityArgumentType.getEntities(ctx, "bots");
@@ -78,7 +103,8 @@ public final class KingdomCommands {
                         .then(CommandManager.argument("team", StringArgumentType.string())
                                 .then(kingdomArg()
                                         .then(CommandManager.literal(Kingdoms.GUARD).executes(ctx -> link(ctx, Kingdoms.GUARD)))
-                                        .then(CommandManager.literal(Kingdoms.ATTACKER).executes(ctx -> link(ctx, Kingdoms.ATTACKER))))))
+                                        .then(CommandManager.literal(Kingdoms.ATTACKER).executes(ctx -> link(ctx, Kingdoms.ATTACKER)))
+                                        .then(CommandManager.literal(Kingdoms.KING).executes(ctx -> link(ctx, Kingdoms.KING))))))
                 .then(CommandManager.literal("unlink")
                         .then(CommandManager.argument("team", StringArgumentType.string()).executes(ctx -> {
                             String team = StringArgumentType.getString(ctx, "team");
@@ -95,6 +121,16 @@ public final class KingdomCommands {
                     }
                     return links.size();
                 }))
+                .then(CommandManager.literal("spawnmode")
+                        .then(CommandManager.literal("off").executes(ctx -> {
+                            TeamSync.setSpawnMode(ctx.getSource().getServer(), null, null);
+                            feedback(ctx.getSource(), "Spawn mode off. New bots won't join a kingdom automatically.");
+                            return 1;
+                        }))
+                        .then(kingdomArg()
+                                .then(CommandManager.literal(Kingdoms.GUARD).executes(ctx -> spawnMode(ctx, Kingdoms.GUARD)))
+                                .then(CommandManager.literal(Kingdoms.ATTACKER).executes(ctx -> spawnMode(ctx, Kingdoms.ATTACKER)))
+                                .then(CommandManager.literal(Kingdoms.KING).executes(ctx -> spawnMode(ctx, Kingdoms.KING)))))
                 .then(CommandManager.literal("war")
                         .then(CommandManager.argument("a", StringArgumentType.word()).suggests(KINGDOMS)
                                 .then(CommandManager.argument("b", StringArgumentType.word()).suggests(KINGDOMS)
@@ -123,12 +159,24 @@ public final class KingdomCommands {
                                 Kingdoms.assign(e, k, role);
                                 n++;
                             }
-                            feedback(ctx.getSource(), "Made " + n + " bot(s) " + role + "s of " + k.name);
+                            feedback(ctx.getSource(), "Made " + n + " bot(s) " + role + (n == 1 ? "" : "s") + " of " + k.name);
+                            if (role.equals(Kingdoms.KING) && n > 0) {
+                                Brain.announce(Text.literal("\u2654 Long live the King of " + k.name + "! \u2654").formatted(Formatting.GOLD, Formatting.BOLD));
+                            }
                             return n;
                         })));
     }
 
     // ------------------------------------------------------------------
+
+    private static int spawnMode(CommandContext<ServerCommandSource> ctx, String role) {
+        Kingdoms.Kingdom k = kingdom(ctx);
+        if (k == null) return 0;
+        TeamSync.setSpawnMode(ctx.getSource().getServer(), k, role);
+        feedback(ctx.getSource(), "Spawn mode ON: every bot you spawn now joins " + k.name + " as a " + role
+                + ". Spawn them with VexBot, then run /vexchat kingdom spawnmode off");
+        return 1;
+    }
 
     private static int link(CommandContext<ServerCommandSource> ctx, String role) {
         Kingdoms.Kingdom k = kingdom(ctx);
@@ -230,6 +278,7 @@ public final class KingdomCommands {
             }
         }
         Collections.shuffle(bots);
+        bots.sort((x, y) -> Boolean.compare(Kingdoms.KING.equals(Kingdoms.roleOf(y)), Kingdoms.KING.equals(Kingdoms.roleOf(x))));
         for (int i = 0; i < Math.min(max, bots.size()); i++) {
             Brain.sayAbout(bots.get(i), cat, null, enemy.name, true);
         }
@@ -243,6 +292,7 @@ public final class KingdomCommands {
         for (Kingdoms.Kingdom k : Kingdoms.all().values()) {
             Text line = Text.literal(k.name).formatted(k.formatting(), Formatting.BOLD)
                     .append(Text.literal(" | " + (int) k.x + ", " + (int) k.z + " r" + k.radius + " " + k.dimension
+                            + (k.ruler != null ? " | ruler: " + k.ruler : "")
                             + " | citizens: " + (k.citizens.isEmpty() ? "none" : String.join(", ", k.citizens))
                             + " | at war with: " + (k.enemies.isEmpty() ? "nobody" : String.join(", ", k.enemies)))
                             .formatted(Formatting.GRAY));

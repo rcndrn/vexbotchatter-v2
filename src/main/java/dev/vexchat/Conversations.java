@@ -26,6 +26,19 @@ public final class Conversations {
         String r0 = Kingdoms.roleOf(bots.get(0));
         if (r0 != null && r0.equals(Kingdoms.roleOf(bots.get(1))) && RNG.nextFloat() < 0.7f) pool = r0 + "_random";
 
+        // A king with his own people around -> royal court talk, king speaks first
+        for (LivingEntity b : bots) {
+            if (Kingdoms.KING.equals(Kingdoms.roleOf(b)) && !Brain.busy(b) && RNG.nextFloat() < 0.6f) {
+                List<LivingEntity> court = new ArrayList<>();
+                court.add(b);
+                for (LivingEntity o : bots) if (o != b && Kingdoms.ofBot(o) == Kingdoms.ofBot(b)) court.add(o);
+                if (court.size() >= 2 && startOrdered(court, "king_court", player)) {
+                    lastRandom = Brain.now();
+                    return;
+                }
+            }
+        }
+
         if (start(bots, pool, player) || start(bots, "random", player)) lastRandom = Brain.now();
     }
 
@@ -57,6 +70,24 @@ public final class Conversations {
             int needed = speakersNeeded(script);
             if (needed > team.size()) continue;
             play(script, team.subList(0, needed), player);
+            return true;
+        }
+        return false;
+    }
+
+    /** Like start(), but the first bot in the list is always speaker A. */
+    public static boolean startOrdered(List<LivingEntity> team, String pool, Entity player) {
+        List<List<String>> scripts = ChatConfig.get().conversations.get(pool);
+        if (scripts == null || scripts.isEmpty()) return false;
+        List<LivingEntity> free = new ArrayList<>();
+        for (LivingEntity b : team) if (!Brain.busy(b)) free.add(b);
+        if (free.isEmpty() || free.get(0) != team.get(0)) return false;
+        Collections.shuffle(free.subList(1, free.size()));
+        for (int attempt = 0; attempt < 6; attempt++) {
+            List<String> script = scripts.get(RNG.nextInt(scripts.size()));
+            int needed = speakersNeeded(script);
+            if (needed > free.size()) continue;
+            play(script, free.subList(0, needed), player);
             return true;
         }
         return false;

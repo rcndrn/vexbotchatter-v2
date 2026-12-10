@@ -46,6 +46,23 @@ public final class TeamSync {
 
     private TeamSync() {}
 
+    // ---------- Spawn mode: every NEW bot that appears joins a kingdom ----------
+    private static String spawnKingdom, spawnRole;
+    private static final java.util.Set<java.util.UUID> KNOWN = new java.util.HashSet<>();
+
+    public static String spawnModeInfo() {
+        return spawnKingdom == null ? null : spawnRole + "s of " + spawnKingdom;
+    }
+
+    public static void setSpawnMode(MinecraftServer server, Kingdoms.Kingdom k, String role) {
+        KNOWN.clear();
+        for (ServerWorld w : server.getWorlds()) {
+            for (Entity e : w.iterateEntities()) if (BotDetector.isBot(e)) KNOWN.add(e.getUuid());
+        }
+        spawnKingdom = k == null ? null : k.name;
+        spawnRole = role;
+    }
+
     public static TeamLink linkFor(String team) {
         if (team == null) return null;
         for (Map.Entry<String, TeamLink> e : ChatConfig.get().teamLinks.entrySet()) {
@@ -56,12 +73,24 @@ public final class TeamSync {
 
     /** Runs every 2 seconds. */
     public static void sync(MinecraftServer server) {
-        if (ChatConfig.get().teamLinks.isEmpty()) return;
+        boolean links = !ChatConfig.get().teamLinks.isEmpty();
+        if (!links && spawnKingdom == null) return;
         Map<String, Integer> joined = new LinkedHashMap<>(); // "Orion|guard" -> count
 
         for (ServerWorld world : server.getWorlds()) {
             for (Entity e : world.iterateEntities()) {
                 if (!(e instanceof LivingEntity) || !BotDetector.isBot(e)) continue;
+
+                // Spawn mode: brand-new bots join the chosen kingdom
+                if (KNOWN.add(e.getUuid()) && spawnKingdom != null && Kingdoms.ofBot(e) == null) {
+                    Kingdoms.Kingdom sk = Kingdoms.get(spawnKingdom);
+                    if (sk != null) {
+                        Kingdoms.assign(e, sk, spawnRole);
+                        joined.merge(sk.name + "|" + spawnRole, 1, Integer::sum);
+                        continue;
+                    }
+                }
+                if (!links) continue;
                 String team = teamOf(e);
                 TeamLink link = linkFor(team);
                 boolean auto = e.getCommandTags().contains(AUTO_TAG);
@@ -76,7 +105,7 @@ public final class TeamSync {
                 }
                 Kingdoms.Kingdom k = Kingdoms.get(link.kingdom);
                 if (k == null) continue;
-                String role = Kingdoms.ATTACKER.equalsIgnoreCase(link.role) ? Kingdoms.ATTACKER : Kingdoms.GUARD;
+                String role = Kingdoms.roleFromName(link.role);
                 if (Kingdoms.ofBot(e) == k && role.equals(Kingdoms.roleOf(e))) continue; // already right
 
                 Kingdoms.assign(e, k, role);
@@ -90,7 +119,7 @@ public final class TeamSync {
             Kingdoms.Kingdom k = Kingdoms.get(parts[0]);
             if (k == null) continue;
             int n = j.getValue();
-            String what = parts[1].equals(Kingdoms.GUARD) ? (n == 1 ? "guard" : "guards") : (n == 1 ? "attacker" : "attackers");
+            String what = parts[1] + (n == 1 ? "" : "s");
             Brain.announce(Text.literal("+" + n + " " + what + " joined ").formatted(Formatting.GRAY)
                     .append(Text.literal(k.name).formatted(k.formatting(), Formatting.BOLD)));
         }
@@ -113,7 +142,9 @@ public final class TeamSync {
             if (!rest.isBlank()) return rest;
         }
 
-        return reflectTeam(e);
+        String r = reflectTeam(e);
+        if (r != null) return r;
+        return VexBotScanner.teamOf(e);
     }
 
     private static String reflectTeam(Object obj) {

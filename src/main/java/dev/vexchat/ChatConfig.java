@@ -19,6 +19,10 @@ public class ChatConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("vexchat.json");
 
+    /** Lets new versions of the mod add their new lines to your existing file. Don't change this. */
+    public int configVersion = 0;
+    public static final int CURRENT_VERSION = 4;
+
     public boolean enabled = true;
     /** Bots only talk about you if they are this close (blocks). */
     public double talkRange = 32;
@@ -75,6 +79,20 @@ public class ChatConfig {
         for (Map.Entry<String, List<String>> e : defaults().entrySet()) {
             cfg.messages.putIfAbsent(e.getKey(), e.getValue());
         }
+        if (cfg.configVersion < CURRENT_VERSION) {
+            // Mod update: add the new default lines and conversations without touching your own ones
+            for (Map.Entry<String, List<String>> e : defaults().entrySet()) {
+                List<String> mine = cfg.messages.computeIfAbsent(e.getKey(), k -> new ArrayList<>());
+                for (String line : e.getValue()) if (!mine.contains(line)) mine.add(line);
+            }
+            if (cfg.conversations != null) {
+                for (Map.Entry<String, List<List<String>>> e : defaultConversations().entrySet()) {
+                    List<List<String>> mine = cfg.conversations.computeIfAbsent(e.getKey(), k -> new ArrayList<>());
+                    for (List<String> script : e.getValue()) if (!mine.contains(script)) mine.add(script);
+                }
+            }
+            cfg.configVersion = CURRENT_VERSION;
+        }
         if (cfg.teamLinks == null) cfg.teamLinks = new LinkedHashMap<>();
         if (cfg.conversations == null) cfg.conversations = new LinkedHashMap<>();
         for (Map.Entry<String, List<List<String>>> e : defaultConversations().entrySet()) {
@@ -97,6 +115,11 @@ public class ChatConfig {
 
     private static void put(Map<String, List<String>> m, String key, String... lines) {
         m.put(key, new ArrayList<>(List.of(lines)));
+    }
+
+    /** Adds more lines to a category (or creates it). */
+    private static void add(Map<String, List<String>> m, String key, String... lines) {
+        m.computeIfAbsent(key, k -> new ArrayList<>()).addAll(List.of(lines));
     }
 
     private static Map<String, List<String>> defaults() {
@@ -188,6 +211,89 @@ public class ChatConfig {
         put(m, "invisible_chat", "WHO SAID THAT?!", "...did the wall just talk?", "I heard a voice!", "Someone's whispering...");
         put(m, "invisible_mining", "Was that a block breaking?", "Who's digging?", "I heard mining nearby...");
         put(m, "invisible_eating", "Who's eating? I hear munching.", "Is someone... chewing?");
+
+        // ================= MORE DIALOGUE (v4) =================
+        add(m, "greet", "{player}! finally someone to fight", "sup {player}", "oh no it's {player}", "{player} came back for more", "you again?", "hey {player}, nice skin", "look who decided to show up");
+        add(m, "ambient", "anyone wanna trade?", "i need more arrows", "who keeps placing dirt everywhere", "i think i'm lost", "my sword is getting dull", "it's too quiet...", "i just saw a creeper staring at me", "one day i'll get netherite", "is it lunch time yet", "i'm the best bot here btw", "has anyone seen my shield", "*yawns*", "i miss my bed", "brb, thinking about combos");
+        add(m, "sneaking", "crouch walking? ok ninja", "shift key warrior", "you look like a goblin", "sneaky sneaky");
+        add(m, "sprinting", "slow down!", "why are you always running", "gotta go fast huh", "cardio day?", "you run like a chicken");
+        add(m, "eating_gapple", "that's your 5th gap", "gapple addict", "golden apple?? fancy");
+        add(m, "eating", "share some", "what are you eating?", "crumbs everywhere", "chew with your mouth closed");
+        add(m, "drinking_potion", "potion of skill issue?", "is that strength?", "what flavour is it");
+        add(m, "drawing_bow", "arrows? coward weapon", "go on, miss", "i'm not standing still for that");
+        add(m, "shield", "shield up? scared?", "i'll break that shield", "turtle mode activated");
+        add(m, "mace_falling", "THE MACE THE MACE", "i'm not standing under that", "duck!");
+        add(m, "crystal", "this is going to explode isn't it", "crystals?? are you insane");
+        add(m, "totem", "how many totems do you have", "totem? cheater", "that's like 3 extra lives");
+        add(m, "pull_sword", "ooh, scary", "netherite? no? ok", "sword fight time");
+        add(m, "pull_axe", "axe crits hurt, stop", "lumberjack mode", "that axe has my name on it");
+        add(m, "low_health", "one more hit", "you're flashing red lol", "eat something {player}!", "almost got you");
+        add(m, "in_water", "the water is cold", "you can't fight in water", "splash");
+        add(m, "on_fire", "you're literally burning", "who set {player} on fire", "toasty");
+        add(m, "mining", "you're making holes everywhere", "careful, lava down there", "mining is boring, fight me", "get me some iron");
+        add(m, "afk", "should i steal their stuff?", "free loot?", "{player} went to get snacks", "AFK? i'll wait... or not");
+        add(m, "back_from_afk", "where did you go?", "did you get snacks?", "we missed you. not really.");
+        add(m, "bot_hurt", "watch it!", "that's gonna bruise", "cheap shot", "my armour is crying", "ouch!!");
+        add(m, "bot_hits_player", "bonk", "sit down", "that's a crit", "you felt that one", "first hit wins");
+        add(m, "bot_killed_player", "sit", "skill issue", "back to spawn {player}", "you dropped your stuff btw", "clip that", "gg go next");
+        add(m, "player_killed_bot", "my mouse died", "i wasn't even trying", "best of 3?", "i'm telling my team", "that doesn't count", "ugh, fine, gg");
+        add(m, "player_died", "how", "rip bozo", "that was embarrassing", "pressed F");
+        add(m, "player_respawned", "back so soon?", "fresh spawn, no armour lol");
+        add(m, "reply_hello", "hi hi", "yooo", "greetings {player}", "hey, wanna fight?");
+        add(m, "reply_gg", "gg", "good fight {player}", "gg, rematch?");
+        add(m, "reply_question", "ask someone smarter", "probably", "nope", "i'm just a bot, how would i know", "yes. no. maybe.");
+        add(m, "reply_insult", "you're bad too", "rude", "i'm telling", "you started it", "says the one who died to me");
+        add(m, "reply_mention", "huh?", "i'm listening", "talking about me?", "that's my name, don't wear it out");
+
+        add(m, "guard_greet", "Move along, citizen.", "Keep your weapons sheathed.", "Nothing to see here.");
+        add(m, "guard_welcome_citizen", "Safe travels were had, I hope?", "The city missed you, {player}.", "All quiet while you were gone.");
+        add(m, "guard_trespass", "Stop right there!", "You're not from around here, are you?", "Name and business. Now.", "Strangers aren't welcome in {kingdom}.");
+        add(m, "guard_warn", "I won't tell you again.", "My sword is getting impatient.", "Out. Now.", "The king doesn't like visitors.");
+        add(m, "guard_enemy_spotted", "We've got a spy from {enemy}!", "Lock the gates!", "Enemy soldier in the streets!");
+        add(m, "guard_raid_alarm", "Archers to the walls!", "Protect the citizens!", "Ring the bells! RAID!");
+        add(m, "guard_citizen_chat", "Mind the creepers by the gate.", "The king seems in a good mood today.", "Want to hear about my shift? No? Ok.", "I've been standing here for 9 hours.");
+        add(m, "guard_ambient", "Another day, another wall.", "My feet hurt.", "Has anyone seen the captain?", "I swear that chicken is a spy.");
+        add(m, "guard_bot_hurt", "Assaulting the guard is a crime!", "You'll rot in the dungeon for that!", "Backup! I need backup!");
+        add(m, "guard_bot_killed_player", "Lock them in the dungeon. Oh wait, they're dead.", "Order restored.", "Next time, respect the law.");
+        add(m, "guard_player_killed_bot", "I served {kingdom} well...", "Tell my family... I liked the walls...");
+        add(m, "guard_mining", "That's royal stone you're digging!", "Put that block back!");
+
+        add(m, "attacker_greet", "Reporting for war.", "Where's the fight?", "Blade's sharp, let's go.");
+        add(m, "attacker_ally", "Point me at {enemy}.", "I've been practicing my battle cry. AAAAH!", "When we win, I want the biggest house.");
+        add(m, "attacker_threat", "Enjoy your walls while they're standing.", "I can smell fear.", "Tell {enemy} we're coming.", "Nice kingdom. Shame if it burned.");
+        add(m, "attacker_raid", "TAKE THE GATE!", "Loot the chests!", "NO MERCY!", "Their guards are weak!", "Push forward!");
+        add(m, "attacker_ambient", "I'm bored. Let's raid someone.", "My axe wants blood.", "Tactics? Just hit harder.");
+        add(m, "attacker_bot_killed_player", "That's for {kingdom}!", "Mark one more for the war tally.");
+        add(m, "war_cry", "No surrender!", "Today we make history!", "Sharpen your swords!");
+        add(m, "peace_reaction", "Peace is boring.", "I'll keep my sword close anyway.");
+
+        // ---------------- Rulers (players crowned with /vexchat kingdom crown) ----------------
+        put(m, "guard_welcome_ruler", "ALL HAIL {player}, RULER OF {kingdom}!", "Your Majesty! The gates are open.", "Welcome home, my liege.", "Make way for the ruler of {kingdom}!", "Your Majesty, the walls held while you were away.");
+        put(m, "guard_ruler_chat", "At your service, Your Majesty.", "Shall I double the guard tonight, my liege?", "Nothing gets past us, Your Majesty.", "Long may you reign, {player}.");
+        put(m, "attacker_ruler_ally", "Your Majesty! Give the order and {enemy} falls.", "My blade is yours, my liege.", "We await your command, {player}.", "For the crown!");
+
+        // ---------------- King bots ----------------
+        put(m, "king_greet", "A visitor in my presence...", "Speak, {player}.", "You stand before a king.");
+        put(m, "king_citizen", "Ah, {player}. A loyal subject.", "Welcome, child of {kingdom}.", "My people! It warms my heart to see you, {player}.", "Rise, {player}. You need not kneel... but you can.");
+        put(m, "king_ruler", "Ah, my fellow ruler {player}. Shall we discuss the kingdom?", "{player}! Together we rule {kingdom}.", "The crown suits you, {player}.");
+        put(m, "king_stranger", "Who dares approach the King of {kingdom}?", "Bow before me, stranger.", "State your business with the crown.");
+        put(m, "king_enemy", "You... from {enemy}. You have courage, I'll give you that.", "An agent of {enemy}, in MY court?", "Tell your master {enemy} will kneel before {kingdom}.");
+        put(m, "king_trespass", "Who let this stranger into my kingdom?!", "GUARDS! We have a visitor.", "You walk on royal land, {player}.");
+        put(m, "king_enemy_spotted", "GUARDS! SEIZE THEM!", "An enemy of the crown! Arrest them!", "{enemy} dares send spies into {kingdom}?!", "Off with their head!");
+        put(m, "king_warn", "My patience wears thin, stranger.", "Leave my lands before I lose my temper.", "The dungeon has room for one more.");
+        put(m, "king_citizen_chat", "Taxes are due on Friday, {player}.", "I am thinking of building a bigger throne.", "Have you seen my crown? Oh, it's on my head.", "A king's work is never done.", "Tell the cooks I want cake.", "Is the kingdom happy, {player}? It had better be.");
+        put(m, "king_ambient", "Heavy is the head that wears the crown.", "I should declare a holiday.", "Where is my royal advisor?", "Someone fetch me a golden apple.", "I am the greatest king {kingdom} has ever had.");
+        put(m, "king_bot_hurt", "GUARDS! I'M UNDER ATTACK!", "You dare strike the KING?!", "TREASON! TREASON!", "Protect your king, you fools!");
+        put(m, "king_bot_hits_player", "Kneel!", "The crown strikes back!", "You'll learn respect.");
+        put(m, "king_bot_killed_player", "Let that be a lesson to all.", "Nobody defies the crown.", "Clean that up, guards.", "Such is the fate of traitors.");
+        put(m, "king_dies", "My kingdom... my crown...", "Avenge... your king...", "{kingdom}... will endure...", "Who... will rule... now...");
+        put(m, "king_raid", "DEFEND THE THRONE!", "{enemy} attacks my kingdom?! To arms!", "All soldiers, to the castle! Protect {kingdom}!", "They'll never take my crown!");
+        put(m, "king_war_cry", "By royal decree, we march on {enemy}!", "{kingdom}, to war! {enemy} will kneel!", "Sound the horns! War has come!");
+        put(m, "king_peace_reaction", "Peace with {enemy}... for now.", "Let it be known: {kingdom} is merciful.", "Lower your weapons. The crown has spoken.");
+        put(m, "king_stealth_hear", "Guards... did you hear that?", "Someone is in my throne room...");
+        put(m, "king_invisible_hit", "AN INVISIBLE ASSASSIN! GUARDS!", "Something struck the king!");
+        put(m, "guard_protect_king", "PROTECT THE KING!", "Get away from His Majesty!", "Guards, surround the king!", "Nobody touches the king!");
+        put(m, "guard_king_died", "THE KING IS DEAD!", "No... the king...", "Who will lead {kingdom} now?", "Avenge the king!");
         return m;
     }
 
@@ -212,34 +318,78 @@ public class ChatConfig {
                 c("A: i keep hearing creepers at night", "B: that's me", "A: what", "B: i hiss when i'm bored"),
                 c("A: if {player} ever gives us armor i'm gonna cry", "B: same"),
                 c("A: do you think we're real?", "B: {a} please not this again"))));
+        m.get("random").addAll(List.of(
+                c("A: {b} i bet i can hold my breath longer than you", "B: we don't breathe", "A: ...i win then"),
+                c("A: favourite block?", "B: obsidian", "C: dirt", "A: {c} why", "C: it's humble"),
+                c("A: i had a dream last night", "B: bots don't dream", "A: it was about cake"),
+                c("A: {b} you've got a creeper behind you", "B: WHAT", "A: jk", "B: not funny"),
+                c("A: what would you do with a diamond", "B: sword", "A: boring", "B: what would you do", "A: eat it", "B: please don't"),
+                c("A: if we win the next fight we get a raise", "B: we don't get paid", "A: then the raise is 0 times 2"),
+                c("A: {player} looks strong today", "B: {player} looks hungry today", "C: {player} looks like they're about to hit us"),
+                c("A: knock knock", "B: who's there", "A: creeper", "B: creeper wh-", "A: SSSSSS"),
+                c("A: has anyone seen the end?", "B: of what", "A: the End. the dimension.", "B: oh. no. sounds dark."),
+                c("A: i'm gonna build a house", "B: with what", "A: ...{b} can i borrow some blocks"),
+                c("A: {b}, rate my combo", "B: 3 out of 10", "A: that's generous of you"),
+                c("A: why does {player} always win", "B: hacks", "C: skill", "B: hacks.")));
         m.put("guard_random", new ArrayList<>(List.of(
                 c("A: anything on the east wall?", "B: a chicken.", "A: suspicious chicken?", "B: very."),
                 c("A: if {enemy} attacks tonight, I'm calling in sick", "B: you can't call in sick, we're guards", "A: watch me"),
                 c("A: long live {kingdom}", "B: long live {kingdom}", "A: ...that's all I had"),
                 c("A: {b}, did you lock the gate?", "B: ...yes", "A: did you though", "B: I'll go check"),
-                c("A: heard {enemy} has spies everywhere", "B: spies? here?", "A: could be anyone", "B: could be YOU", "A: could be you!"))));
+                c("A: heard {enemy} has spies everywhere", "B: spies? here?", "A: could be anyone", "B: could be YOU", "A: could be you!"),
+                c("A: what's the password for the gate?", "B: it's 'password'", "A: that's terrible", "B: that's why nobody guesses it"),
+                c("A: the king wants us to polish the walls", "B: the WALLS?", "A: the walls."),
+                c("A: if {enemy} attacks, what's the plan?", "B: scream", "A: and then?", "B: scream louder"),
+                c("A: change of shift?", "B: you just got here", "A: felt like hours", "B: it's been 2 minutes"),
+                c("A: {b}, are you sleeping on duty?", "B: no", "A: your eyes are closed", "B: i'm resting them aggressively"),
+                c("A: we should get a dog for the gate", "B: we have a wolf", "A: that's not a dog, that's {c}", "C: hey"))));
         m.put("attacker_random", new ArrayList<>(List.of(
                 c("A: when are we raiding {enemy}?", "B: when the boss says so", "A: the boss is taking FOREVER"),
                 c("A: i've been sharpening this sword for 3 days", "B: it's a wooden sword", "A: SHARPLY wooden"),
                 c("A: what's the plan?", "B: run in, hit things", "A: i love this plan"),
                 c("A: {enemy} walls are made of dirt lol", "B: so are ours", "A: ours is GOOD dirt"),
-                c("A: for {kingdom}!", "B: we're not even fighting right now", "A: i'm practising"))));
+                c("A: for {kingdom}!", "B: we're not even fighting right now", "A: i'm practising"),
+                c("A: how many {enemy} guards are there?", "B: like 3", "A: we can take 3", "B: 3 hundred", "A: ...oh"),
+                c("A: what are you gonna loot first?", "B: their food", "A: not the diamonds?", "B: i'm hungry, {a}"),
+                c("A: i'm writing a war song", "B: let's hear it", "A: 'we hit them, they fall'", "B: ...beautiful"),
+                c("A: they say {enemy}'s king is scary", "B: they say our king is scary", "A: our king is scary"),
+                c("A: if i die in battle, you can have my sword", "B: can i have it now", "A: no"))));
+        m.put("king_court", new ArrayList<>(List.of(
+                c("A: Guard! Report.", "B: All quiet, Your Majesty.", "A: Too quiet. Double the patrols.", "B: Yes, my king."),
+                c("A: {b}, what news of {enemy}?", "B: Their army grows, sire.", "A: Then ours must grow faster.", "B: I'll tell the blacksmith."),
+                c("A: I have decided to build a bigger castle.", "B: Bigger than the last one, sire?", "A: Bigger than the MOUNTAIN.", "B: ...of course, Your Majesty."),
+                c("A: Who ate my royal cake?", "B: ...", "C: ...", "A: GUARDS. Arrest yourselves."),
+                c("A: Am I a good king, {b}?", "B: The best, sire.", "A: You're just saying that.", "B: ...yes, sire."),
+                c("A: Kneel before your king!", "B: *kneels*", "C: my knees hurt", "A: KNEEL, {c}."),
+                c("A: Prepare the army. We march on {enemy} at dawn.", "B: Dawn, sire? That's very early.", "A: ...noon then."),
+                c("A: {b}, fetch me my crown.", "B: It's on your head, Your Majesty.", "A: I knew that. I was testing you."),
+                c("A: The people love me, yes?", "B: They wrote a song about you, sire.", "A: Is it a nice song?", "B: ...it rhymes."),
+                c("A: When I was young, I defeated a hundred creepers.", "B: A hundred, sire?", "A: Well. Three. But they were big."))));
         m.put("stealth_hear", new ArrayList<>(List.of(
                 c("A: {b}... did you hear something?", "B: hear what?", "A: footsteps.", "B: I don't hear anything."),
                 c("A: did you hear that?", "B: yeah... what was that?", "A: I don't know. Stay close."),
                 c("A: psst. {b}.", "B: what", "A: I think someone's here", "B: there's nobody here, {a}"),
                 c("A: something just brushed past me", "B: probably the wind", "A: indoors?"),
-                c("A: {b}, are you breathing loudly?", "B: no?", "A: then WHO IS"))));
+                c("A: {b}, are you breathing loudly?", "B: no?", "A: then WHO IS"),
+                c("A: did that door just open by itself?", "B: doors don't do that", "A: exactly."),
+                c("A: {b}, something stepped on my foot", "B: i'm over here", "A: then who-", "B: stop it, you're scaring me"),
+                c("A: i hear footsteps", "B: those are your footsteps", "A: i'm standing still, {b}"),
+                c("A: is it just me or is it cold in here", "B: it's just you", "A: ...ghosts are cold"))));
         m.put("stealth_search", new ArrayList<>(List.of(
                 c("A: okay that was definitely something", "B: spread out", "C: I'll check behind the walls"),
                 c("A: someone's in here with us", "B: an invisible spy?", "A: from {enemy}, I bet", "B: check every corner!"),
                 c("A: I swear something moved", "B: I saw it too", "A: on three, we swing. one... two..."),
-                c("A: {b}, cover me", "B: covering. What are we looking for?", "A: nothing. literally nothing. that's the problem."))));
+                c("A: {b}, cover me", "B: covering. What are we looking for?", "A: nothing. literally nothing. that's the problem."),
+                c("A: everyone swing your swords in the air", "B: why", "A: if we hit nothing, it's nothing. if we hit something, it's a spy"),
+                c("A: there's a potion bottle on the floor", "B: an empty invisibility potion...", "A: they're HERE.", "C: search everywhere!"),
+                c("A: I see footprints in the dust", "B: footprints of WHAT", "A: of nobody. that's the problem."))));
         m.put("stealth_relax", new ArrayList<>(List.of(
                 c("A: ...I think it's gone", "B: told you. the wind.", "A: yeah... the wind."),
                 c("A: false alarm?", "B: false alarm.", "A: still creeps me out"),
                 c("A: we're getting paranoid", "B: you're getting paranoid", "A: you were scared too", "B: was not"),
-                c("A: nothing here", "B: back to work then", "A: keep your eyes open though"))));
+                c("A: nothing here", "B: back to work then", "A: keep your eyes open though"),
+                c("A: okay, I'm officially scared", "B: it was nothing, {a}", "A: that's what they always say in movies"),
+                c("A: we should tell the captain", "B: tell him what? we heard nothing?", "A: ...good point"))));
         m.put("stealth_spotted", new ArrayList<>(List.of(
                 c("A: THERE! I SEE THEM!", "B: GET THEM!"),
                 c("A: INTRUDER!", "B: where?!", "A: RIGHT THERE! ATTACK!"),

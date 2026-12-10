@@ -52,6 +52,16 @@ public class VexChat implements ModInitializer {
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damageTaken, blocked) -> {
             Entity attacker = source.getAttacker();
             if (attacker == null || entity.isDead()) return; // deaths are handled below
+            // Someone attacks a king (player or enemy bot) -> guards rush in
+            if (Kingdoms.KING.equals(Kingdoms.roleOf(entity))) {
+                Kingdoms.Kingdom k = Kingdoms.ofBot(entity);
+                if (k != null && Kingdoms.ofBot(attacker) != k && !(Kingdoms.ofPlayer(attacker) == k)) {
+                    boolean ghost = attacker instanceof ServerPlayerEntity gp && Stealth.isSneaky(gp);
+                    Brain.say(entity, ghost ? "invisible_hit" : "bot_hurt", attacker, true);
+                    Brain.guardsReact(entity, k, "protect_king", attacker, 2);
+                    return;
+                }
+            }
             if (BotDetector.isBot(entity) && attacker instanceof ServerPlayerEntity sp
                     && !BotDetector.isBot(sp) && Stealth.isSneaky(sp)) {
                 Stealth.noise(sp, 45);
@@ -68,6 +78,19 @@ public class VexChat implements ModInitializer {
         // Someone died
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             Entity attacker = source.getAttacker();
+            // A king fell
+            if (BotDetector.isBot(entity) && Kingdoms.KING.equals(Kingdoms.roleOf(entity))) {
+                Kingdoms.Kingdom k = Kingdoms.ofBot(entity);
+                if (k != null) {
+                    String killer = attacker != null ? attacker.getName().getString() : "fate";
+                    Brain.announce(net.minecraft.text.Text.literal("\u2654 ").formatted(net.minecraft.util.Formatting.GOLD)
+                            .append(net.minecraft.text.Text.literal("The King of " + k.name + ", " + Brain.botName(entity)
+                                    + ", has been slain by " + killer + "!").formatted(net.minecraft.util.Formatting.GOLD, net.minecraft.util.Formatting.BOLD)));
+                    Brain.say(entity, "dies", attacker, true);
+                    Brain.guardsReact(entity, k, "king_died", attacker, 2);
+                    return;
+                }
+            }
             if (BotDetector.isRealPlayer(entity)) {
                 if (attacker != null && BotDetector.isBot(attacker)) {
                     Brain.say(attacker, "bot_killed_player", entity, true);
@@ -197,6 +220,12 @@ public class VexChat implements ModInitializer {
                         })))
                 .then(KingdomCommands.build())
                 .then(missionCommand())
+                .then(CommandManager.literal("vexbotscan").executes(ctx -> {
+                    for (String line : VexBotScanner.report()) {
+                        ctx.getSource().sendFeedback(() -> Text.literal(line), false);
+                    }
+                    return 1;
+                }))
                 .then(CommandManager.literal("test")
                         .then(CommandManager.argument("category", StringArgumentType.word()).executes(ctx -> {
                             ServerCommandSource src = ctx.getSource();

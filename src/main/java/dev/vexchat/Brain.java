@@ -260,9 +260,22 @@ public final class Brain {
             boolean enemy = home.atWarWith(playerKingdom)
                     || (playerKingdom != null && playerKingdom.atWarWith(home));
             boolean onHomeLand = land == home;
+            boolean ruler = citizen && Kingdoms.isRuler(player);
 
-            if (Kingdoms.GUARD.equals(role)) {
+            if (Kingdoms.KING.equals(role)) {
+                boolean firstSight = st.seenBots.add(bot.getUuid());
+                if (enteredLand && onHomeLand && !citizen) return say(bot, enemy ? "enemy_spotted" : "trespass", player, true);
+                if (firstSight && ruler) return say(bot, "ruler", player, true);
+                if (firstSight && citizen) return say(bot, "citizen", player, true);
+                if (firstSight && enemy) return say(bot, "enemy", player, true);
+                if (firstSight) return say(bot, "stranger", player, true);
+                if (onHomeLand && enemy && RNG.nextFloat() < 0.08f && say(bot, "enemy_spotted", player, false)) return true;
+                if (onHomeLand && !citizen && RNG.nextFloat() < 0.05f && say(bot, "warn", player, false)) return true;
+                if (citizen && RNG.nextDouble() < ChatConfig.get().ambientChance * 2
+                        && say(bot, "citizen_chat", player, false)) return true;
+            } else if (Kingdoms.GUARD.equals(role)) {
                 if (enteredLand && onHomeLand) {
+                    if (ruler) return say(bot, "welcome_ruler", player, true);
                     if (citizen) return say(bot, "welcome_citizen", player, false);
                     if (enemy) return say(bot, "enemy_spotted", player, true);
                     return say(bot, "trespass", player, true);
@@ -270,9 +283,10 @@ public final class Brain {
                 if (onHomeLand && enemy && RNG.nextFloat() < 0.15f && say(bot, "enemy_spotted", player, false)) return true;
                 if (onHomeLand && !citizen && RNG.nextFloat() < 0.08f && say(bot, "warn", player, false)) return true;
                 if (citizen && RNG.nextDouble() < ChatConfig.get().ambientChance * 2
-                        && say(bot, "citizen_chat", player, false)) return true;
+                        && say(bot, ruler ? "ruler_chat" : "citizen_chat", player, false)) return true;
             } else if (Kingdoms.ATTACKER.equals(role)) {
                 boolean firstSight = st.seenBots.add(bot.getUuid());
+                if (ruler && firstSight && say(bot, "ruler_ally", player, true)) return true;
                 if (citizen && (firstSight || RNG.nextDouble() < ChatConfig.get().ambientChance * 2)
                         && say(bot, "ally", player, firstSight)) return true;
                 if (enemy && (firstSight || RNG.nextFloat() < 0.06f) && say(bot, "threat", player, firstSight)) return true;
@@ -307,6 +321,12 @@ public final class Brain {
                     for (LivingEntity guard : botsNear(world, bot)) {
                         if (Kingdoms.ofBot(guard) == target && Kingdoms.GUARD.equals(Kingdoms.roleOf(guard))) {
                             sayAbout(guard, "raid_alarm", null, home.name, true);
+                            break;
+                        }
+                    }
+                    for (LivingEntity king : botsNear(world, bot)) {
+                        if (Kingdoms.ofBot(king) == target && Kingdoms.KING.equals(Kingdoms.roleOf(king))) {
+                            sayAbout(king, "raid", null, home.name, true);
                             break;
                         }
                     }
@@ -353,6 +373,17 @@ public final class Brain {
     public static String botName(Entity bot) {
         String n = bot.getName().getString();
         return n.isBlank() ? "VexBot" : n;
+    }
+
+    /** The nearest guard(s) of a kingdom near an entity say something. */
+    public static void guardsReact(Entity center, Kingdoms.Kingdom k, String category, Entity player, int max) {
+        ServerWorld w = worldOf(center);
+        if (w == null || k == null) return;
+        int n = 0;
+        for (LivingEntity g : botsNear(w, center)) {
+            if (n >= max) break;
+            if (Kingdoms.ofBot(g) == k && Kingdoms.GUARD.equals(Kingdoms.roleOf(g)) && say(g, category, player, true)) n++;
+        }
     }
 
     public static void announce(Text text) {
@@ -443,7 +474,8 @@ public final class Brain {
         if (home != null) {
             nameColor = home.formatting();
             msg.append(Text.literal("[" + home.name + "] ").formatted(home.formatting(), Formatting.BOLD));
-            if (Kingdoms.GUARD.equals(role)) msg.append(Text.literal("Guard ").formatted(Formatting.GRAY));
+            if (Kingdoms.KING.equals(role)) msg.append(Text.literal("\u2654 King ").formatted(Formatting.GOLD, Formatting.BOLD));
+            else if (Kingdoms.GUARD.equals(role)) msg.append(Text.literal("Guard ").formatted(Formatting.GRAY));
             else if (Kingdoms.ATTACKER.equals(role)) msg.append(Text.literal("⚔ ").formatted(Formatting.RED));
         }
         msg.append(Text.literal("<"))
