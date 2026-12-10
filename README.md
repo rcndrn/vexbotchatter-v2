@@ -10,7 +10,7 @@ You need **Java 21** (JDK) installed.
    - Windows: `gradlew.bat build`
    - Mac/Linux: `./gradlew build`
 3. The first build downloads Minecraft and Fabric, so it takes a few minutes.
-4. Your mod is in `build/libs/vexbot-chatter-1.4.0.jar`. Don't use the `-sources` jar.
+4. Your mod is in `build/libs/vexbot-chatter-1.3.0.jar`. Don't use the `-sources` jar.
 
 Put that jar in your `mods` folder next to **VexBot** and **Fabric API**.
 
@@ -137,26 +137,3 @@ Link a VexBot team to a kingdom, and every bot from that team automatically join
 **Not working?** Stand next to a bot and run `/vexchat debug`. It shows `team=...` for each bot.
 - If it shows the team name, link that exact name.
 - If it shows `team=none`, the mod can't see VexBot's team data. Send the debug output to get it fixed.
-
-## Kings and rulers
-**King bots:** make a bot the king of a kingdom:
-```
-/vexchat kingdom king Orion <bot>
-```
-or link a whole VexBot team: `/vexchat kingdom link Royals Orion king`.
-- The king's chat tag is `[Orion] ♔ King <Name>` in gold.
-- He greets his subjects ("Rise, Steve. You need not kneel... but you can."), questions strangers, and yells "GUARDS! SEIZE THEM!" at enemies.
-- If anyone attacks him, he shouts "TREASON!" and nearby guards answer "PROTECT THE KING!".
-- If he dies, the whole server sees "The King of Orion has been slain by ...!" and his guards cry "THE KING IS DEAD!".
-- He holds court with his guards: "Who ate my royal cake?" "..." "GUARDS. Arrest yourselves."
-- He speaks first when war is declared ("By royal decree, we march on Vexia!") and shouts "DEFEND THE THRONE!" during raids.
-
-**Player rulers:** crown yourself or a friend:
-```
-/vexchat kingdom crown Orion Steve
-```
-Guards then greet you with "ALL HAIL Steve, RULER OF Orion!" and call you "Your Majesty", and attackers ask for your orders.
-`/vexchat kingdom uncrown Orion` removes the crown.
-
-## Updating your lines
-When you update the mod, new lines are added to your existing `config/vexchat.json` automatically, and your own edits are kept.

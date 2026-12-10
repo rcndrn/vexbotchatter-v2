@@ -76,7 +76,7 @@ public final class TeamSync {
                 }
                 Kingdoms.Kingdom k = Kingdoms.get(link.kingdom);
                 if (k == null) continue;
-                String role = Kingdoms.roleFromName(link.role);
+                String role = Kingdoms.ATTACKER.equalsIgnoreCase(link.role) ? Kingdoms.ATTACKER : Kingdoms.GUARD;
                 if (Kingdoms.ofBot(e) == k && role.equals(Kingdoms.roleOf(e))) continue; // already right
 
                 Kingdoms.assign(e, k, role);
@@ -90,7 +90,7 @@ public final class TeamSync {
             Kingdoms.Kingdom k = Kingdoms.get(parts[0]);
             if (k == null) continue;
             int n = j.getValue();
-            String what = parts[1] + (n == 1 ? "" : "s");
+            String what = parts[1].equals(Kingdoms.GUARD) ? (n == 1 ? "guard" : "guards") : (n == 1 ? "attacker" : "attackers");
             Brain.announce(Text.literal("+" + n + " " + what + " joined ").formatted(Formatting.GRAY)
                     .append(Text.literal(k.name).formatted(k.formatting(), Formatting.BOLD)));
         }

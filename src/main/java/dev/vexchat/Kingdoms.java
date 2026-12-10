@@ -25,7 +25,6 @@ public final class Kingdoms {
     public static final String ROLE_TAG = "vexchat_role:";
     public static final String GUARD = "guard";
     public static final String ATTACKER = "attacker";
-    public static final String KING = "king";
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("vexchat_kingdoms.json");
@@ -38,8 +37,6 @@ public final class Kingdoms {
         public int radius = 64;
         /** Player names (lowercase) who are citizens. */
         public List<String> citizens = new ArrayList<>();
-        /** A real player crowned ruler of this kingdom (lowercase name), or null. */
-        public String ruler;
         /** Kingdom names (lowercase) this kingdom is at war with. */
         public List<String> enemies = new ArrayList<>();
 
@@ -128,18 +125,6 @@ public final class Kingdoms {
             if (k.citizens.contains(n)) return k;
         }
         return null;
-    }
-
-    /** Is this real player the crowned ruler of their kingdom? */
-    public static boolean isRuler(Entity player) {
-        Kingdom k = ofPlayer(player);
-        return k != null && k.ruler != null && k.ruler.equalsIgnoreCase(player.getName().getString());
-    }
-
-    public static String roleFromName(String s) {
-        if (KING.equalsIgnoreCase(s)) return KING;
-        if (ATTACKER.equalsIgnoreCase(s)) return ATTACKER;
-        return GUARD;
     }
 
     /** Which kingdom a bot serves (stored as a tag on the bot so it's saved with it). */
