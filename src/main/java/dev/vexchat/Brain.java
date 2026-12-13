@@ -72,6 +72,7 @@ public final class Brain {
         PENDING.clear();
         Stealth.reset();
         Missions.reset();
+        Movement.reset();
     }
 
     public static long now() {

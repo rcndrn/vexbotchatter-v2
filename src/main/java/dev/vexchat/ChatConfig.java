@@ -21,7 +21,7 @@ public class ChatConfig {
 
     /** Lets new versions of the mod add their new lines to your existing file. Don't change this. */
     public int configVersion = 0;
-    public static final int CURRENT_VERSION = 4;
+    public static final int CURRENT_VERSION = 6;
 
     public boolean enabled = true;
     /** Bots only talk about you if they are this close (blocks). */
@@ -47,6 +47,18 @@ public class ChatConfig {
     public int conversationCooldownSeconds = 45;
     /** VexBot team name -> kingdom + role. Set with /vexchat kingdom link. */
     public Map<String, TeamSync.TeamLink> teamLinks = new LinkedHashMap<>();
+    /** Bots walk around (patrol / wander / go home) when they aren't fighting. */
+    public boolean movementEnabled = true;
+    /** Walking speed in blocks per tick (0.12 is a calm walk, 0.2 is about sprinting). */
+    public double walkSpeed = 0.12;
+    /** How far kingdom bots wander from their home spot (blocks). */
+    public double wanderRadius = 10;
+    /** Seconds after a fight before a bot starts walking again. */
+    public int combatCooldownSeconds = 8;
+    /** A bot stands still (so VexBot can fight) if a non-citizen player is this close. */
+    public double strangerRange = 12;
+    /** Let bots that aren't in a kingdom wander too. */
+    public boolean wanderUnassigned = false;
     /** Bots get suspicious of invisible players. */
     public boolean stealthEnabled = true;
     /**
@@ -294,6 +306,25 @@ public class ChatConfig {
         put(m, "king_invisible_hit", "AN INVISIBLE ASSASSIN! GUARDS!", "Something struck the king!");
         put(m, "guard_protect_king", "PROTECT THE KING!", "Get away from His Majesty!", "Guards, surround the king!", "Nobody touches the king!");
         put(m, "guard_king_died", "THE KING IS DEAD!", "No... the king...", "Who will lead {kingdom} now?", "Avenge the king!");
+
+        // ---------------- Walking (v5) ----------------
+        add(m, "going_home", "Heading back.", "Back to my spot.", "That's enough fighting for now.", "Walking home.", "Time to go back.");
+        add(m, "guard_going_home", "Back to my post.", "Returning to the patrol.", "Threat handled. Resuming patrol.", "Back on the walls.");
+        add(m, "attacker_going_home", "Regrouping.", "Back to camp.", "Fall back, we'll hit them again later.");
+        add(m, "king_going_home", "Return me to my throne.", "Enough. Back to the castle.", "The king must return to his court.");
+        add(m, "guard_patrol", "East side clear.", "All quiet here.", "Checkpoint reached.", "Nothing suspicious.", "Walls look good.", "Keep moving.", "Gate is secure.", "No sign of {enemy}.");
+        add(m, "wander", "Nice day for a walk.", "Just stretching my legs.", "Hmm, what's over here?", "Where did I leave my sword...", "Pretty quiet today.");
+        add(m, "attacker_wander", "Waiting for orders...", "Sharpening my sword while I walk.", "When do we march?");
+        add(m, "king_wander", "My kingdom looks splendid today.", "A king must inspect his lands.", "Hmm. This floor needs more gold.");
+
+        // ---------------- Orders (v6) ----------------
+        add(m, "order_ack", "On my way!", "Moving out.", "Got it.", "Going!", "Heading there now.");
+        add(m, "guard_order_ack", "Yes, sir!", "Understood. Moving.", "Right away.", "On it, boss.");
+        add(m, "attacker_order_ack", "Let's go!", "Forward march!", "Moving out, boys!");
+        add(m, "king_order_ack", "Very well. I shall go.", "A king does not usually take orders... but fine.");
+        add(m, "order_done", "In position.", "I'm here.", "Holding this spot.", "Arrived. What now?");
+        add(m, "guard_order_done", "In position, sir.", "Post secured.", "Holding the line here.");
+        add(m, "order_stuck", "I can't get through!", "Path's blocked, I'll wait here.", "Can't go any further.", "Not walking into that!");
         return m;
     }
 

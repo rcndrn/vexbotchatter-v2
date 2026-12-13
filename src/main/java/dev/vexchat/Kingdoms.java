@@ -38,6 +38,8 @@ public final class Kingdoms {
         public int radius = 64;
         /** Player names (lowercase) who are citizens. */
         public List<String> citizens = new ArrayList<>();
+        /** Guard patrol points [x, z]. Empty = walk a ring around the kingdom. */
+        public List<double[]> patrol = new ArrayList<>();
         /** A real player crowned ruler of this kingdom (lowercase name), or null. */
         public String ruler;
         /** Kingdom names (lowercase) this kingdom is at war with. */
@@ -85,6 +87,7 @@ public final class Kingdoms {
                             if (k == null || k.name == null) continue;
                             if (k.citizens == null) k.citizens = new ArrayList<>();
                             if (k.enemies == null) k.enemies = new ArrayList<>();
+                            if (k.patrol == null) k.patrol = new ArrayList<>();
                             m.put(key(k.name), k);
                         }
                     }

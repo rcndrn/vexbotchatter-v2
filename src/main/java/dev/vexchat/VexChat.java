@@ -47,10 +47,13 @@ public class VexChat implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(s -> { Brain.server = s; Brain.reset(); });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> { Brain.reset(); Brain.server = null; });
         ServerTickEvents.END_SERVER_TICK.register(Brain::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Movement::tick);
 
         // Someone got hurt
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damageTaken, blocked) -> {
             Entity attacker = source.getAttacker();
+            Movement.combat(entity);
+            Movement.combat(attacker);
             if (attacker == null || entity.isDead()) return; // deaths are handled below
             // Someone attacks a king (player or enemy bot) -> guards rush in
             if (Kingdoms.KING.equals(Kingdoms.roleOf(entity))) {
@@ -220,6 +223,8 @@ public class VexChat implements ModInitializer {
                         })))
                 .then(KingdomCommands.build())
                 .then(missionCommand())
+                .then(Movement.moveCommand())
+                .then(Movement.patrolCommand())
                 .then(CommandManager.literal("vexbotscan").executes(ctx -> {
                     for (String line : VexBotScanner.report()) {
                         ctx.getSource().sendFeedback(() -> Text.literal(line), false);
