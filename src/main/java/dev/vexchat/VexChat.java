@@ -43,11 +43,13 @@ public class VexChat implements ModInitializer {
     public void onInitialize() {
         ChatConfig.load();
         Kingdoms.load();
+        Routes.load();
 
         ServerLifecycleEvents.SERVER_STARTED.register(s -> { Brain.server = s; Brain.reset(); });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> { Brain.reset(); Brain.server = null; });
         ServerTickEvents.END_SERVER_TICK.register(Brain::tick);
         ServerTickEvents.END_SERVER_TICK.register(Movement::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Routes::tick);
 
         // Someone got hurt
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damageTaken, blocked) -> {
@@ -225,6 +227,7 @@ public class VexChat implements ModInitializer {
                 .then(missionCommand())
                 .then(Movement.moveCommand())
                 .then(Movement.patrolCommand())
+                .then(Routes.command())
                 .then(CommandManager.literal("vexbotscan").executes(ctx -> {
                     for (String line : VexBotScanner.report()) {
                         ctx.getSource().sendFeedback(() -> Text.literal(line), false);

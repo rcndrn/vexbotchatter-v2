@@ -10,7 +10,7 @@ You need **Java 21** (JDK) installed.
    - Windows: `gradlew.bat build`
    - Mac/Linux: `./gradlew build`
 3. The first build downloads Minecraft and Fabric, so it takes a few minutes.
-4. Your mod is in `build/libs/vexbot-chatter-1.7.0.jar`. Don't use the `-sources` jar.
+4. Your mod is in `build/libs/vexbot-chatter-1.8.0.jar`. Don't use the `-sources` jar.
 
 Put that jar in your `mods` folder next to **VexBot** and **Fabric API**.
 
@@ -203,7 +203,7 @@ By default, guards walk a ring around the kingdom. To give them your own route (
 - `/vexchat move debug`: shows what each nearby bot is doing and why, e.g. `Bot1: fight - stranger nearby (Steve)`.
 
 ### Settings (config/vexchat.json)
-- `walkSpeed`: 0.12 is a calm walk, 0.2 is about sprint speed.
+- `walkSpeed`: 0.16 is a walk, 0.25 is about sprint speed.
 - `wanderRadius`: how far bots wander from home, in blocks.
 - `combatCooldownSeconds`: how long after a fight before they start walking again.
 - `strangerRange`: how close an outsider has to be before bots stop and stand ready.
@@ -225,3 +225,24 @@ Examples:
 Bots answer ("Yes, sir!", "Moving out!"), walk there, and **hold that spot** ("In position.") until you run `/vexchat move free <bots>`.
 Orders work even if you aren't in their kingdom and even for bots with no kingdom. If a fight breaks out on the way, VexBot takes over, and the bot carries on afterwards.
 If the path is blocked by lava, a cliff or a wall it can't climb, the bot stops and says so ("Path's blocked, I'll wait here.").
+
+## Recorded roads (walk it once, bots follow it)
+Roads made of lots of different blocks? No problem. Bots follow where **you** walked, not the blocks.
+
+1. Stand at the start of the road and run `/vexchat roads record main`.
+2. Walk, sprint or fly along the road. Green sparkles show where points are dropped: one every 4 blocks, plus extra on bends.
+3. Run `/vexchat roads stop`.
+   - If you end near where you started, the route is a **loop**.
+   - Otherwise the bots walk it **there and back**.
+4. Give it to bots: `/vexchat roads assign main @e[tag=vexbot,distance=..15]`.
+
+Bots walk the route smoothly, pause now and then to look around ("All quiet here."), and walk back onto it after a fight.
+Bots don't need a kingdom to walk a route.
+
+Other commands:
+- `/vexchat roads show main`: sparkles along the whole route.
+- `/vexchat roads list`: all your routes.
+- `/vexchat roads unassign <bots>`: take bots off their route.
+- `/vexchat roads delete main`: delete a route.
+
+Routes are saved in `config/vexchat_routes.json`.

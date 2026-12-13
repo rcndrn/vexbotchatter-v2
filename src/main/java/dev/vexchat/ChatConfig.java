@@ -21,7 +21,7 @@ public class ChatConfig {
 
     /** Lets new versions of the mod add their new lines to your existing file. Don't change this. */
     public int configVersion = 0;
-    public static final int CURRENT_VERSION = 6;
+    public static final int CURRENT_VERSION = 7;
 
     public boolean enabled = true;
     /** Bots only talk about you if they are this close (blocks). */
@@ -49,8 +49,8 @@ public class ChatConfig {
     public Map<String, TeamSync.TeamLink> teamLinks = new LinkedHashMap<>();
     /** Bots walk around (patrol / wander / go home) when they aren't fighting. */
     public boolean movementEnabled = true;
-    /** Walking speed in blocks per tick (0.12 is a calm walk, 0.2 is about sprinting). */
-    public double walkSpeed = 0.12;
+    /** Walking speed in blocks per tick (0.16 is a walk, 0.25 is about sprinting). */
+    public double walkSpeed = 0.16;
     /** How far kingdom bots wander from their home spot (blocks). */
     public double wanderRadius = 10;
     /** Seconds after a fight before a bot starts walking again. */
@@ -91,6 +91,7 @@ public class ChatConfig {
         for (Map.Entry<String, List<String>> e : defaults().entrySet()) {
             cfg.messages.putIfAbsent(e.getKey(), e.getValue());
         }
+        if (cfg.configVersion < 7 && cfg.walkSpeed == 0.12) cfg.walkSpeed = 0.16; // new walking method
         if (cfg.configVersion < CURRENT_VERSION) {
             // Mod update: add the new default lines and conversations without touching your own ones
             for (Map.Entry<String, List<String>> e : defaults().entrySet()) {

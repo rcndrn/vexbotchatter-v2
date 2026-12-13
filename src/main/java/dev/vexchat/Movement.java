@@ -7,6 +7,7 @@ import net.minecraft.command.argument.BlockPosArgumentType;
 import net.minecraft.command.argument.EntityArgumentType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.MovementType;
 import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
@@ -55,6 +56,19 @@ public final class Movement {
         boolean busy;
         boolean wasBusy;
         boolean order;    // walking somewhere because a player told it to
+        int routeDir = 1; // +1 forwards, -1 backwards (there-and-back routes)
+    }
+
+    /** Forget what a bot was doing (new route, unassigned, ...). */
+    public static void restart(Entity bot) {
+        M m = STATE.get(bot.getUuid());
+        if (m == null) return;
+        m.hasTarget = false;
+        m.routeIdx = -1;
+        m.routeDir = 1;
+        m.waitTicks = 0;
+        m.order = false;
+        m.mode = "idle";
     }
 
     private static final Map<UUID, M> STATE = new HashMap<>();
@@ -87,7 +101,8 @@ public final class Movement {
                 boolean ordered = existing != null && existing.order;
                 if (!ordered && bot.getCommandTags().contains(STAY_TAG)) continue;
                 Kingdoms.Kingdom k = Kingdoms.ofBot(bot);
-                if (!ordered && k == null && !cfg.wanderUnassigned) continue;
+                boolean onRoute = Routes.get(Routes.routeOf(bot)) != null;
+                if (!ordered && !onRoute && k == null && !cfg.wanderUnassigned) continue;
 
                 M m = STATE.computeIfAbsent(bot.getUuid(), u -> new M());
                 ensureHome(bot);
@@ -106,7 +121,8 @@ public final class Movement {
     }
 
     private static void decide(ServerWorld world, LivingEntity bot, Kingdoms.Kingdom k, M m) {
-        String why = m.order ? fightReason(world, bot) : busyReason(world, bot, k);
+        List<double[]> myRoute = Routes.get(Routes.routeOf(bot));
+        String why = (m.order || (myRoute != null && k == null)) ? fightReason(world, bot) : busyReason(world, bot, k);
         m.busy = why != null;
         m.why = why == null ? "" : why;
         if (m.busy && m.order) return; // pause the order, carry on after the fight
@@ -129,6 +145,12 @@ public final class Movement {
         }
         if (m.hasTarget || m.waitTicks > 0) return;
 
+        // Recorded route: walk it point by point (loop, or there and back)
+        if (myRoute != null && !myRoute.isEmpty()) {
+            nextRoutePoint(bot, m, myRoute);
+            return;
+        }
+
         String role = Kingdoms.roleOf(bot);
         List<double[]> route = k == null ? null : routeOf(k);
         if (Kingdoms.GUARD.equals(role) && route != null && !route.isEmpty()) {
@@ -143,6 +165,22 @@ public final class Movement {
             double a = RNG.nextDouble() * Math.PI * 2, d = 2 + RNG.nextDouble() * Math.max(1, r - 2);
             setTarget(m, "wander", h[0] + Math.cos(a) * d, h[1] + Math.sin(a) * d);
         }
+    }
+
+    private static void nextRoutePoint(LivingEntity bot, M m, List<double[]> route) {
+        int n = route.size();
+        if (m.routeIdx < 0 || m.routeIdx >= n) {
+            m.routeIdx = nearest(bot, route);
+        } else {
+            int next = m.routeIdx + m.routeDir;
+            if (next >= n || next < 0) {
+                if (Routes.isLoop(route)) next = (next + n) % n;
+                else { m.routeDir = -m.routeDir; next = m.routeIdx + m.routeDir; }
+            }
+            m.routeIdx = Math.max(0, Math.min(n - 1, next));
+        }
+        double[] p = route.get(m.routeIdx);
+        setTarget(m, "route", p[0], p[2]);
     }
 
     private static void setTarget(M m, String mode, double x, double z) {
@@ -167,6 +205,15 @@ public final class Movement {
                 if (RNG.nextFloat() < 0.2f) Brain.say(bot, "patrol", null, false);
             }
             case "home" -> m.waitTicks = 40 + RNG.nextInt(60);
+            case "route" -> {
+                if (RNG.nextFloat() < 0.04f) {
+                    m.waitTicks = 40 + RNG.nextInt(60); // short look-around now and then
+                    if (RNG.nextFloat() < 0.4f) Brain.say(bot, "patrol", null, false);
+                } else {
+                    List<double[]> r = Routes.get(Routes.routeOf(bot));
+                    if (r != null && !r.isEmpty()) { nextRoutePoint(bot, m, r); return; } // keep walking smoothly
+                }
+            }
             default -> {
                 m.waitTicks = 60 + RNG.nextInt(120);
                 if (RNG.nextFloat() < 0.05f) Brain.say(bot, "wander", null, false);
@@ -214,11 +261,22 @@ public final class Movement {
             }
         }
 
+        // Move the bot ourselves (VexBot resets velocity every tick, so pushing doesn't work)
         double speed = ChatConfig.get().walkSpeed;
-        Vec3d v = bot.getVelocity();
-        double vy = v.y;
-        if (bot.horizontalCollision && bot.isOnGround()) vy = 0.42; // hop up a block
-        bot.setVelocity(nx * speed, vy, nz * speed);
+        Vec3d step = new Vec3d(nx * speed, 0, nz * speed);
+        bot.move(MovementType.SELF, step);
+        if (bot.horizontalCollision && bot.isOnGround()) {
+            // Blocked: climb one block if there's room above
+            BlockPos above = BlockPos.ofFloored(bot.getX(), bot.getY() + 2, bot.getZ());
+            BlockPos aheadHead = BlockPos.ofFloored(bot.getX() + nx, bot.getY() + 2, bot.getZ() + nz);
+            if (world.getBlockState(above).getCollisionShape(world, above).isEmpty()
+                    && world.getBlockState(aheadHead).getCollisionShape(world, aheadHead).isEmpty()) {
+                bot.move(MovementType.SELF, new Vec3d(0, 1.05, 0));
+                bot.move(MovementType.SELF, step);
+            }
+        }
+        // Fall if there's nothing underneath (in case VexBot isn't applying gravity while idle)
+        if (!bot.isOnGround()) bot.move(MovementType.SELF, new Vec3d(0, -0.3, 0));
         float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
         bot.setYaw(yaw);
         bot.setHeadYaw(yaw);
@@ -327,6 +385,11 @@ public final class Movement {
 
     /** Guards: their patrol route; everyone else: their home spot. */
     private static double[] homeOf(LivingEntity bot, Kingdoms.Kingdom k) {
+        List<double[]> r = Routes.get(Routes.routeOf(bot));
+        if (r != null && !r.isEmpty()) {
+            double[] p = r.get(nearest(bot, r));
+            return new double[]{p[0], p[2]};
+        }
         if (Kingdoms.GUARD.equals(Kingdoms.roleOf(bot)) && k != null) {
             List<double[]> route = routeOf(k);
             if (!route.isEmpty()) return route.get(nearest(bot, route));
@@ -355,7 +418,8 @@ public final class Movement {
         int best = 0;
         double bd = Double.MAX_VALUE;
         for (int i = 0; i < pts.size(); i++) {
-            double d = dist(bot, pts.get(i)[0], pts.get(i)[1]);
+            double[] q = pts.get(i);
+            double d = dist(bot, q[0], q.length >= 3 ? q[2] : q[1]);
             if (d < bd) { bd = d; best = i; }
         }
         return best;
@@ -426,6 +490,7 @@ public final class Movement {
                         else if (b.getCommandTags().contains(STAY_TAG)) state = "holding position (/vexchat move free)";
                         else if (Kingdoms.ofBot(b) == null && !ChatConfig.get().wanderUnassigned) state = "not in a kingdom, so it doesn't walk";
                         else if (m == null) state = "starting...";
+                        else if (Routes.routeOf(b) != null && Routes.get(Routes.routeOf(b)) == null) state = "route '" + Routes.routeOf(b) + "' doesn't exist any more";
                         else state = m.mode + (m.why.isEmpty() ? "" : " - " + m.why)
                                 + (m.hasTarget ? " -> " + (int) m.tx + ", " + (int) m.tz : "");
                         String line = Brain.botName(b) + ": " + state;
