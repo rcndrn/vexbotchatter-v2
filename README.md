@@ -10,7 +10,7 @@ You need **Java 21** (JDK) installed.
    - Windows: `gradlew.bat build`
    - Mac/Linux: `./gradlew build`
 3. The first build downloads Minecraft and Fabric, so it takes a few minutes.
-4. Your mod is in `build/libs/vexbot-chatter-1.5.0.jar`. Don't use the `-sources` jar.
+4. Your mod is in `build/libs/vexbot-chatter-1.7.0.jar`. Don't use the `-sources` jar.
 
 Put that jar in your `mods` folder next to **VexBot** and **Fabric API**.
 
@@ -174,3 +174,54 @@ Switch modes between teams: `spawnmode Orion guard`, spawn your guards, then `sp
 ## Team links with VexBot's own teams
 VexBot keeps its teams inside its own memory, not on the bots. `/vexchat kingdom link` searches VexBot's data for them.
 Run `/vexchat vexbotscan` to see which teams and bots the mod found. If it finds nothing, use spawn mode instead.
+
+## Walking around (patrols, wandering, going home)
+Bots in a kingdom walk around whenever they aren't fighting:
+- **Guards patrol.** They walk a route around their kingdom, stop at each point, and sometimes report ("East side clear.").
+- **Everyone else wanders** near their home spot. Kings stay close to their throne.
+- **After a fight**, every bot walks back home first ("Back to my post.").
+
+While a bot is fighting, VexBot is fully in charge. The mod only moves a bot when all of these are true:
+- It hasn't hit anyone or been hit in the last 8 seconds.
+- VexBot isn't targeting anyone.
+- No **non-citizen** player and no enemy kingdom bot is within 12 blocks.
+
+So to watch your own guards walk around, join their kingdom first: `/vexchat kingdom join Orion`.
+
+### Patrol routes
+By default, guards walk a ring around the kingdom. To give them your own route (along your walls, for example):
+1. Stand at the first spot and run `/vexchat patrol add Orion`.
+2. Walk to the next spot and run it again. Repeat all the way around.
+3. Guards walk the points in order and loop back to the start.
+
+`/vexchat patrol list Orion` shows the route, and `/vexchat patrol clear Orion` goes back to the ring.
+
+### Commands
+- `/vexchat move on` / `off`: turn walking on or off for everyone.
+- `/vexchat move stay <bots>`: these bots stand still, like a throne guard. `/vexchat move free <bots>` undoes it.
+- `/vexchat move sethome <bots>`: their home becomes where you're standing, and they walk there.
+- `/vexchat move debug`: shows what each nearby bot is doing and why, e.g. `Bot1: fight - stranger nearby (Steve)`.
+
+### Settings (config/vexchat.json)
+- `walkSpeed`: 0.12 is a calm walk, 0.2 is about sprint speed.
+- `wanderRadius`: how far bots wander from home, in blocks.
+- `combatCooldownSeconds`: how long after a fight before they start walking again.
+- `strangerRange`: how close an outsider has to be before bots stop and stand ready.
+- `wanderUnassigned`: set to `true` so bots without a kingdom wander too.
+
+Note: this is experimental. VexBot also moves its bots, so if they twitch or stand still, check `/vexchat move debug`.
+
+### Ordering bots to walk somewhere
+- `/vexchat move here <bots>`: walk to where you're standing.
+- `/vexchat move goto <bots> <x> <y> <z>`: walk to those coordinates. `~` works too, e.g. `~ ~ ~50`.
+- `/vexchat move walk <bots> north 30`: walk 30 blocks north. You can also use `south`, `east` or `west`.
+- `/vexchat move walk <bots> forward 50`: walk 50 blocks in the direction **you're looking**.
+
+Examples:
+```
+/vexchat move walk @e[tag=vexbot,distance=..10] forward 40
+/vexchat move here CleverOak
+```
+Bots answer ("Yes, sir!", "Moving out!"), walk there, and **hold that spot** ("In position.") until you run `/vexchat move free <bots>`.
+Orders work even if you aren't in their kingdom and even for bots with no kingdom. If a fight breaks out on the way, VexBot takes over, and the bot carries on afterwards.
+If the path is blocked by lava, a cliff or a wall it can't climb, the bot stops and says so ("Path's blocked, I'll wait here.").
